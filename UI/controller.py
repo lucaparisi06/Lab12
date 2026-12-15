@@ -60,4 +60,60 @@ class Controller:
 
     """Implementare la parte di ricerca del cammino minimo"""
     # TODO
+    def handle_cammino_networkx(self, e):
+        self.handle_cammino("networkx")
 
+    def handle_cammino_ricorsivo(self, e):
+        self.handle_cammino("ricorsivo")
+
+    def handle_cammino(self, tecnica):
+
+        # Controllo che sia stato creato il grafo
+        if self._model.G.number_of_edges() == 0:
+            self._view.show_alert("Crea prima il grafo.")
+            return
+
+        # Leggo la soglia
+        try:
+            soglia = float(self._view.txt_soglia.value)
+        except ValueError:
+            self._view.show_alert("Inserisci una soglia valida.")
+            return
+
+        # Controllo che la soglia sia nell'intervallo consentito
+        min_p, max_p = self._model.get_edges_weight_min_max()
+
+        if soglia < min_p or soglia > max_p:
+            self._view.show_alert("Soglia fuori intervallo.")
+            return
+
+        # Scelgo quale algoritmo utilizzare
+        if tecnica == "networkx":
+            cammino = self._model.get_cammino_minimo_networkx(soglia)
+        else:
+            cammino = self._model.get_cammino_minimo_ricorsivo(soglia)
+
+        # Svuoto la visualizzazione precedente
+        self._view.lista_visualizzazione_3.controls.clear()
+
+        # Controllo se esiste un cammino
+        if len(cammino) == 0:
+            self._view.lista_visualizzazione_3.controls.append(
+                ft.Text("Nessun cammino valido trovato.")
+            )
+        else:
+            # Mostro gli archi del cammino con i rispettivi pesi
+            for i in range(len(cammino) - 1):
+                u = cammino[i]
+                v = cammino[i + 1]
+
+                peso = self._model.G[u][v]['weight']
+
+                nome_u = self._model.G.nodes[u]['nome']
+                nome_v = self._model.G.nodes[v]['nome']
+
+                self._view.lista_visualizzazione_3.controls.append(
+                    ft.Text(f"{nome_u} -> {nome_v} | Peso: {peso:.2f}")
+                )
+
+        self._view.page.update()
